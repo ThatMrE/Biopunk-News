@@ -1,0 +1,29 @@
+# Netlify config for Biopunk News.
+#
+# The app is server-rendered per request, so there is no build step: static
+# assets ship from the CDN and every other path is handled by the function.
+
+[build]
+  publish = "public"
+  command = "echo 'no build step — server-rendered at request time'"
+
+[build.environment]
+  # node:sqlite needs Node 22.5 or newer.
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["public/**", "src/**"]
+
+# Serve the stylesheet, client script and icons straight from the CDN.
+[[redirects]]
+  from = "/static/*"
+  to = "/:splat"
+  status = 200
+
+# Everything else is rendered by the app.
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/server"
+  status = 200
