@@ -12,6 +12,7 @@ const TABS = [
   { href: '/comments', label: 'threads', match: (p) => p === '/comments' },
   { href: '/topics', label: 'topics', match: (p) => p === '/topics' || p === '/topic' },
   { href: '/submit', label: 'submit', match: (p) => p === '/submit' },
+  { href: '/bioface', label: 'bioface', match: (p) => p.startsWith('/bioface') },
 ];
 
 const HELIX = raw(`<svg class="helix" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -107,6 +108,7 @@ const DEMO_NOTICE = process.env.BIOPUNK_DEMO
 function footer() {
   return `<footer class="foot">
   <div class="wrap">
+    <a href="/bioface">Bioface</a>
     <a href="/guidelines">Guidelines</a>
     <a href="/about">About</a>
     <a href="/rss">RSS</a>
