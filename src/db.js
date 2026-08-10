@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { BIOFACE_SCHEMA } from './bioface/schema.js';
 
 const DEFAULT_PATH = resolve(process.cwd(), 'data/biopunk-news.db');
 
@@ -106,6 +107,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
 function migrate(instance) {
   instance.exec(SCHEMA);
+  instance.exec(BIOFACE_SCHEMA);
 }
 
 /** Run a function inside a transaction, rolling back if it throws. */

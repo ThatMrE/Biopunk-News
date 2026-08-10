@@ -8,6 +8,7 @@
 import { getDb, closeDb } from './db.js';
 import { hashPassword } from './auth.js';
 import * as db from './models.js';
+import { seedBioface } from './bioface/seed.js';
 import { nowSeconds } from './util.js';
 
 const HOUR = 3600;
@@ -191,8 +192,16 @@ function seed({ reset = false } = {}) {
       .run(story.id, story.id);
   }
 
+  const bioface = seedBioface({ reset });
+
   const stats = db.siteStats();
   console.log(`Seeded ${stats.stories} submissions, ${stats.comments} comments, ${stats.votes} votes, ${stats.users} handles.`);
+  if (bioface.stats) {
+    const b = bioface.stats;
+    console.log(`Bioface: ${b.members} profiles, ${b.orgs} labs, ${b.posts} threads, ${b.comments} replies, ` +
+      `${b.deals} deals, ${b.funders} funders (${b.reviews} reviews), ${b.jobs} roles, ${b.slots} office-hour slots, ` +
+      `${b.events} events, ${b.library} library entries.`);
+  }
   console.log('Demo logins: any named handle with password "<handle>-demo-pass" (e.g. helix_witch / helix_witch-demo-pass).');
   console.log('The quiet vote-only accounts all share the passphrase "lurker-demo-pass".');
   console.log('All seed content is fictional sample data.');

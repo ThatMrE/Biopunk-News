@@ -1,8 +1,15 @@
-# Biopunk News
+# Biopunk News + Bioface
 
-A Hacker News style link aggregator, reskinned and rebuilt for biotech: preprints, protocols,
-open hardware, community labs, biosecurity, policy and funding — submitted, threaded and ranked
-by the people doing the work.
+Two surfaces, one handle.
+
+**Biopunk News** (`/`) is a Hacker News style link aggregator, reskinned and rebuilt for biotech:
+preprints, protocols, open hardware, community labs, biosecurity, policy and funding — submitted,
+threaded and ranked by the people doing the work.
+
+**Bioface** (`/bioface`) is the members-only network behind it — a reskin of YC's Bookface for the
+biopunk community: forum, member directory, lab directory, deals, funder reviews, fundraising
+pipeline, office hours, jobs, events, library, intros and messaging. Logged-out visitors see a
+gate; nothing inside is indexed.
 
 Part of [biopunk.community](https://biopunk.community). Palette, type and attitude inherited from
 the landing page: acid green on near-black, Courier, scanlines.
@@ -18,9 +25,9 @@ the HTTP server is `node:http`, the templating is tagged template literals, pass
 `node:crypto` scrypt.
 
 ```bash
-npm run seed     # optional: fictional sample feed to look at
-npm start        # http://localhost:8787
-npm test         # 52 tests, no network
+npm run seed     # optional: fictional sample feed and network to look at
+npm start        # http://localhost:8787  (Bioface at /bioface)
+npm test         # 82 tests, no network
 ```
 
 | Command | What it does |
@@ -42,8 +49,9 @@ Environment:
 | `BIOPUNK_DEMO` | — | Adds a footer notice that the data is sample content and resets |
 
 Seed logins are `<handle>` / `<handle>-demo-pass`, e.g. `helix_witch` / `helix_witch-demo-pass`
-(the quiet vote-only accounts share `lurker-demo-pass`). All seeded stories and comments are
-**fictional sample data** written for local development.
+(the quiet vote-only accounts share `lurker-demo-pass`). All seeded stories, comments, members,
+labs, deals, funders and reviews are **fictional sample data** written for local development —
+no real vendor, fund or person is described, and the discount codes are nonsense.
 
 ## What it does
 
@@ -83,6 +91,70 @@ something (a preprint with a real methods argument under it beats a silent one),
 from one outlet are demoted so a press-release factory cannot own the page. Ranking runs in JS
 over a recent candidate pool rather than in SQL, which keeps the formula readable and testable.
 
+## Bioface — the members-only network
+
+Bookface is YC's internal platform: part Facebook, part Quora, part LinkedIn, closed to everyone
+outside the batch. It is a forum where founders ask questions and get answers from people who
+already solved that exact problem, a searchable directory of every person who ever went through
+the programme tagged by what they are expert in, a company directory, a deals catalogue of
+negotiated vendor discounts, an investor database where founders leave five-star reviews of every
+investor they dealt with, a fundraising CRM, office-hours booking, jobs, events and a library.
+The whole thing works because it is closed: people will say what a thing actually cost, and which
+investor wasted three months of their life, only when the room is known.
+
+Bioface is that, for biopunks. Same architecture, same feature set, different domain — reagents
+instead of AWS, grants and prizes alongside funds, containment level instead of headcount,
+community labs and biofoundries alongside startups.
+
+| Bookface | Bioface | What it does here |
+| --- | --- | --- |
+| Forum | `/bioface/forum` | Twelve channels (wet lab, dry lab, biosafety, regulatory, funding, legal, hiring, space, intros, founder life…), seven post types (question, discussion, intro request, show, announcement, poll, launch), threaded replies, per-comment voting, **accepted answers**, free tags, follow, save, anonymous posting, pin and lock for stewards |
+| Founder directory | `/bioface/people` | Profiles with headline, lab, role, cohort, location, containment level, "working on", "ask me about", expertise tags, and four *open to* flags (intros, office hours, collaboration, hiring). Compose any of them: "protein-design people in Berlin who give office hours" is one query |
+| Company directory | `/bioface/labs` | Startups, community labs, academic labs, biofoundries, nonprofits, collectives and one-person garages. Team membership, admin rights, and **lab updates** with metrics and asks — the weekly-update surface |
+| Deals | `/bioface/deals` | Vendor discounts by category (reagents, sequencing, synthesis, cloud lab, compute, equipment, software, services). Codes stay hidden until you claim, and claims are counted so the community can renegotiate with real numbers |
+| Investor database | `/bioface/funders` | Funds, angels, grants, foundations, prizes, accelerators and DAOs. **Five-star reviews** with separate speed and value-add scores, whether they actually invested, and anonymity on by default — the mechanic that makes Bookface's investor reviews honest |
+| Fundraising CRM | `/bioface/pipeline` | A seven-column board (researching → intro → pitched → diligence → committed/passed/closed) with amounts and private notes. Visible only to you |
+| Office hours | `/bioface/hours` | Offer 1:1 or group sessions, capacity-checked booking with a question attached, cancellation that notifies everyone who booked |
+| Work at a Startup | `/bioface/jobs` | Roles hang off a lab; applications go to the poster with the applicant's profile |
+| Events | `/bioface/events` | Meetups, talks, workshops, demo days, open labs, with capacity-checked RSVPs |
+| Library | `/bioface/library` | Guides, protocols, essays and templates — the answers worth writing down once |
+| Intros | `/bioface/intros` | Request an intro with a reason; accepting **opens a message thread with both members in it**, so the request ends in a conversation rather than a maybe |
+| Messaging | `/bioface/messages` | Direct and group threads, per-member unread counts, DMs reused rather than duplicated |
+| Search | `/bioface/search` | One box across threads, people, labs, funders, deals and the library |
+
+Cross-cutting: notifications (thread replies, accepted answers, bookings, applications, intros,
+messages) with unread badges in the masthead, and a home dashboard that pulls the forum, your labs,
+your next office hours, upcoming events, fresh deals and who is answering the most.
+
+**Ranking.** `postScore()` in `src/bioface/models.js` is the news gravity curve with two changes
+that suit a forum: discussion is worth much more than a vote (`0.75 × replies`), and a question
+with no replies in its first 48 hours gets a 1.6× lift so it does not die unseen. Pinned threads
+sort above everything.
+
+**Access.** Every Bioface path requires a session. Logged-out GETs render a gate page, logged-out
+API calls get `401`, and every page carries `noindex`. Your handle and karma are shared with the
+news side; your Bioface profile is not. Anonymous posts hide the handle in the HTML and in the API,
+though stewards can still see who posted.
+
+**Its own rules** live at `/bioface/about` — including the same hard line as the public side:
+nothing that helps anyone hurt people.
+
+### Bioface API
+
+Members only: every endpoint needs a session cookie, and writes need `X-CSRF-Token`.
+
+```
+GET  /bioface/api/feed?sort=hot|new|active|top|discussed&category=&kind=&tag=&limit=&p=
+GET  /bioface/api/post/:id        post plus its comment tree
+GET  /bioface/api/members?q=&tag=&cohort=
+GET  /bioface/api/member/:handle
+GET  /bioface/api/labs?q=&kind=
+GET  /bioface/api/deals?category=
+GET  /bioface/api/funders?q=
+GET  /bioface/api/search?q=
+POST /bioface/api/vote            { kind: "post" | "comment", id, dir: "up" | "down" }
+```
+
 ## Layout
 
 ```
@@ -97,8 +169,14 @@ over a recent candidate pool rather than in SQL, which keeps the formula readabl
 │   ├── http.js            send/redirect/body/static/rate-limit helpers
 │   ├── util.js            escaping, html`` templating, time, URL handling
 │   ├── seed.js            fictional sample content
-│   └── views/             layout, components, pages (server-rendered)
-├── public/                style.css, app.js, favicon
+│   ├── views/             layout, components, pages (server-rendered)
+│   └── bioface/           the members-only network, mounted at /bioface
+│       ├── schema.js      its 30 `bf_` tables, hung off the shared users table
+│       ├── models.js      members, labs, forum, deals, funders, hours, jobs, events…
+│       ├── routes.js      pattern router, membership gate, JSON API
+│       ├── seed.js        fictional sample network
+│       └── views/         its own chrome, components and pages
+├── public/                style.css, app.js, bioface.css, bioface.js, favicons
 ├── netlify/functions/     serverless adapter for review deploys
 └── test/                  unit + integration tests
 ```
@@ -160,5 +238,6 @@ above against a durable disk.
 
 ## Guidelines
 
-Site rules live at `/guidelines`. The one with no discussion attached: no protocols, sequences
-or acquisition routes for agents that could cause mass harm.
+Site rules live at `/guidelines`, and Bioface's at `/bioface/about`. The one with no discussion
+attached, and it applies on both sides: no protocols, sequences or acquisition routes for agents
+that could cause mass harm.

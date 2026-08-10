@@ -6,6 +6,7 @@ import {
   hashPassword, verifyPassword, csrfToken, checkCsrf, validateUsername, validatePassword,
 } from './auth.js';
 import * as db from './models.js';
+import { biofaceRoute, isBiofacePath, biofaceNotFound } from './bioface/routes.js';
 import { layout, SITE_NAME, TAGLINE } from './views/layout.js';
 import * as views from './views/pages.js';
 import { parseCookies, normalizeUrl, clampInt, nowSeconds, esc } from './util.js';
@@ -67,6 +68,10 @@ export async function handle(req, res) {
 }
 
 function route(method, pathname) {
+  // Bioface owns everything under /bioface and renders its own 404 there.
+  if (isBiofacePath(pathname)) {
+    return biofaceRoute(method, pathname) ?? biofaceNotFound;
+  }
   const table = method === 'POST' ? POST_ROUTES : GET_ROUTES;
   if (table[pathname]) return table[pathname];
   // Parameterised API routes: /api/item/123, /api/user/foo
