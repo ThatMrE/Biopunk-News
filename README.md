@@ -9,7 +9,7 @@ threaded and ranked by the people doing the work.
 **Bioface** (`/bioface`) is the members-only network behind it — a reskin of YC's Bookface for the
 biopunk community: forum, member directory, lab directory, deals, funder reviews, fundraising
 pipeline, office hours, jobs, events, library, intros and messaging. Logged-out visitors see a
-gate; nothing inside is indexed.
+gate, and no crawler indexes anything inside it.
 
 Part of [biopunk.community](https://biopunk.community). Palette, type and attitude inherited from
 the landing page: acid green on near-black, Courier, scanlines.
@@ -21,7 +21,7 @@ the landing page: acid green on near-black, Courier, scanlines.
 ## Running it
 
 Node 22.5 or newer. **No npm dependencies** — the database is Node's built-in `node:sqlite`,
-the HTTP server is `node:http`, the templating is tagged template literals, password hashing is
+the HTTP server is `node:http`, the templating uses tagged template literals, the password hashing uses
 `node:crypto` scrypt.
 
 ```bash
@@ -51,14 +51,14 @@ Environment:
 Seed logins are `<handle>` / `<handle>-demo-pass`, e.g. `helix_witch` / `helix_witch-demo-pass`
 (the quiet vote-only accounts share `lurker-demo-pass`). All seeded stories, comments, members,
 labs, deals, funders and reviews are **fictional sample data** written for local development —
-no real vendor, fund or person is described, and the discount codes are nonsense.
+it names no real vendor, fund or person, and the discount codes are nonsense.
 
 ## What it does
 
 **Feed** — front page (ranked), new, best, Ask BN, Show BN, threads, per-channel feeds,
 per-domain feeds, search, and an RSS feed of the front page.
 
-**Voting** — one upvote per user per item, on stories *and* comments. Self-voting is refused;
+**Voting** — one upvote per user per item, on stories *and* comments. The site refuses a self-vote,
 un-voting gives the point and the karma back. Every point on the site is a real row in `votes`,
 so counts cannot drift from reality. Votes go through `fetch` when JavaScript is on and through
 an ordinary form POST when it is not.
@@ -69,7 +69,7 @@ tree does not lose its shape).
 
 **Accounts** — handle + passphrase, scrypt-hashed. Sessions are opaque random tokens in an
 `HttpOnly; SameSite=Lax` cookie. Every mutation carries a CSRF token derived from the session
-via HMAC, so there is nothing extra to store. Profiles carry karma, an about box, and links to
+through HMAC, so nothing extra needs storage. Profiles carry karma, an about box, and links to
 submissions, comments and favorites.
 
 **Moderation** — flagging, an auto-kill threshold, favorites, a two-hour edit/delete window,
@@ -88,7 +88,7 @@ score = (points - 1 + 0.25 × comments) / (age_hours + 2) ^ 1.8
 
 The classic gravity curve, plus two changes that suit a biotech feed: discussion counts for
 something (a preprint with a real methods argument under it beats a silent one), and repeats
-from one outlet are demoted so a press-release factory cannot own the page. Ranking runs in JS
+from one outlet drop down the page, so a press-release factory cannot own it. Ranking runs in JS
 over a recent candidate pool rather than in SQL, which keeps the formula readable and testable.
 
 ## Bioface — the members-only network
@@ -100,7 +100,7 @@ the programme tagged by what they are expert in, a company directory, a deals ca
 negotiated vendor discounts, an investor database where founders leave five-star reviews of every
 investor they dealt with, a fundraising CRM, office-hours booking, jobs, events and a library.
 The whole thing works because it is closed: people will say what a thing actually cost, and which
-investor wasted three months of their life, only when the room is known.
+investor wasted three months of their life, only when you know the room.
 
 Bioface is that, for biopunks. Same architecture, same feature set, different domain — reagents
 instead of AWS, grants and prizes alongside funds, containment level instead of headcount,
@@ -111,20 +111,20 @@ community labs and biofoundries alongside startups.
 | Forum | `/bioface/forum` | Twelve channels (wet lab, dry lab, biosafety, regulatory, funding, legal, hiring, space, intros, founder life…), seven post types (question, discussion, intro request, show, announcement, poll, launch), threaded replies, per-comment voting, **accepted answers**, free tags, follow, save, anonymous posting, pin and lock for stewards |
 | Founder directory | `/bioface/people` | Profiles with headline, lab, role, cohort, location, containment level, "working on", "ask me about", expertise tags, and four *open to* flags (intros, office hours, collaboration, hiring). Compose any of them: "protein-design people in Berlin who give office hours" is one query |
 | Company directory | `/bioface/labs` | Startups, community labs, academic labs, biofoundries, nonprofits, collectives and one-person garages. Team membership, admin rights, and **lab updates** with metrics and asks — the weekly-update surface |
-| Deals | `/bioface/deals` | Vendor discounts by category (reagents, sequencing, synthesis, cloud lab, compute, equipment, software, services). Codes stay hidden until you claim, and claims are counted so the community can renegotiate with real numbers |
+| Deals | `/bioface/deals` | Vendor discounts by category (reagents, sequencing, synthesis, cloud lab, compute, equipment, software, services). Codes stay hidden until you claim one, and the site counts claims so the community can renegotiate with real numbers |
 | Investor database | `/bioface/funders` | Funds, angels, grants, foundations, prizes, accelerators and DAOs. **Five-star reviews** with separate speed and value-add scores, whether they actually invested, and anonymity on by default — the mechanic that makes Bookface's investor reviews honest |
 | Fundraising CRM | `/bioface/pipeline` | A seven-column board (researching → intro → pitched → diligence → committed/passed/closed) with amounts and private notes. Visible only to you |
 | Office hours | `/bioface/hours` | Offer 1:1 or group sessions, capacity-checked booking with a question attached, cancellation that notifies everyone who booked |
-| Work at a Startup | `/bioface/jobs` | Roles hang off a lab; applications go to the poster with the applicant's profile |
+| Work at a Startup | `/bioface/jobs` | Roles hang off a lab. An application goes to the poster with the applicant's profile |
 | Events | `/bioface/events` | Meetups, talks, workshops, demo days, open labs, with capacity-checked RSVPs |
 | Library | `/bioface/library` | Guides, protocols, essays and templates — the answers worth writing down once |
-| Intros | `/bioface/intros` | Request an intro with a reason; accepting **opens a message thread with both members in it**, so the request ends in a conversation rather than a maybe |
+| Intros | `/bioface/intros` | Request an intro with a reason. Accepting it **opens a message thread with both members in it**, so the request ends in a conversation rather than a maybe |
 | Messaging | `/bioface/messages` | Direct and group threads, per-member unread counts, DMs reused rather than duplicated |
 | Search | `/bioface/search` | One box across threads, people, labs, funders, deals and the library |
 
 Cross-cutting: notifications (thread replies, accepted answers, bookings, applications, intros,
 messages) with unread badges in the masthead, and a home dashboard that pulls the forum, your labs,
-your next office hours, upcoming events, fresh deals and who is answering the most.
+your next office hours, upcoming events, fresh deals and who answers the most.
 
 **Ranking.** `postScore()` in `src/bioface/models.js` is the news gravity curve with two changes
 that suit a forum: discussion is worth much more than a vote (`0.75 × replies`), and a question
@@ -132,8 +132,8 @@ with no replies in its first 48 hours gets a 1.6× lift so it does not die unsee
 sort above everything.
 
 **Access.** Every Bioface path requires a session. Logged-out GETs render a gate page, logged-out
-API calls get `401`, and every page carries `noindex`. Your handle and karma are shared with the
-news side; your Bioface profile is not. Anonymous posts hide the handle in the HTML and in the API,
+API calls get `401`, and every page carries `noindex`. Your handle and karma carry over to the
+news side. Your Bioface profile does not. Anonymous posts hide the handle in the HTML and in the API,
 though stewards can still see who posted.
 
 **Its own rules** live at `/bioface/about` — including the same hard line as the public side:
@@ -187,7 +187,7 @@ with JavaScript disabled.
 
 ## API
 
-Read endpoints are open and CORS-enabled; writes need a session cookie plus `X-CSRF-Token`.
+Read endpoints are open and CORS-enabled. Writes need a session cookie plus `X-CSRF-Token`.
 
 ```
 GET  /api/stories?sort=top|new|best|ask|show&topic=&page=&limit=
@@ -222,8 +222,8 @@ also works — see the `Dockerfile`.
 ### Netlify (review deploys)
 
 `netlify.toml` and `netlify/functions/server.mjs` adapt the app to Netlify: the `node:http`
-handler is wrapped in a web-standard Request/Response shim, static assets are served from the
-CDN, and everything else is rendered by the function. Connect this repo to a Netlify project —
+handler sits behind a web-standard Request/Response shim, the CDN serves the static assets,
+and the function renders everything else. Connect this repo to a Netlify project.
 no base directory or build command to set, the config is at the root — or deploy from a
 checkout with `npx netlify deploy --prod`.
 
@@ -231,9 +231,9 @@ Set `BIOPUNK_SECRET` in the project's environment variables so CSRF tokens survi
 
 **Serverless caveat:** function containers have an ephemeral filesystem, so the database lives
 in `/tmp` and is re-seeded (about 2 seconds) whenever a cold container starts. Submissions and
-votes made on a review deploy disappear when that container is recycled, and two concurrent
+a vote cast on a review deploy disappears when that container recycles, and two concurrent
 containers do not share state. Pages served this way show a footer notice saying so. It is fine
-for reviewing the design and the flows; for anything real, use the single-process deployment
+to review the design and the flows. For anything real, use the single-process deployment
 above against a durable disk.
 
 ## Guidelines
