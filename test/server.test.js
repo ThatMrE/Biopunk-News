@@ -61,6 +61,49 @@ async function signUp(handleName) {
   return { call, csrf: await csrfFor(call) };
 }
 
+test('the front page publishes editorial metadata, landmarks, and security headers', async () => {
+  const res = await fetch(`${base}/`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /rel="canonical" href="http:\/\/127\.0\.0\.1:\d+\/"/);
+  assert.match(html, /property="og:image"/);
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.match(html, /href="#content"/);
+  assert.match(html, /<main id="content"/);
+  assert.match(html, /aria-label="Primary"/);
+  assert.match(html, /The revolution will not be peer reviewed\./);
+  assert.match(html, /\/static\/fonts\.css/);
+  const csp = res.headers.get('content-security-policy');
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /script-src 'self'/);
+  assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/);
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+
+  const css = await (await fetch(`${base}/static/style.css`)).text();
+  const fonts = await (await fetch(`${base}/static/fonts.css`)).text();
+  assert.match(fonts, /font-display:\s*swap/);
+  assert.match(fonts, /Instrument Serif/);
+  assert.match(fonts, /Instrument Sans/);
+  assert.match(fonts, /IBM Plex Mono/);
+  assert.doesNotMatch(css, /Courier|Helvetica/i);
+  assert.doesNotMatch(css, /#4d4d47|#55554f/i);
+  assert.match(css, /--display:/);
+
+  for (const asset of [
+    '/static/og.png',
+    '/static/og-bioface.png',
+    '/static/favicon-32.png',
+    '/static/apple-touch-icon.png',
+    '/static/bioface-32.png',
+    '/static/apple-touch-bioface.png',
+    '/static/fonts/instrument-serif-latin.woff2',
+  ]) {
+    const file = await fetch(base + asset);
+    assert.equal(file.status, 200, asset);
+  }
+});
+
 test('public pages render', async () => {
   for (const path of ['/', '/newest', '/best', '/ask', '/show', '/comments', '/topics', '/about', '/guidelines', '/api', '/search', '/login']) {
     const res = await fetch(base + path);
@@ -91,6 +134,7 @@ test('signup, submit, upvote and comment end to end', async () => {
 
   const itemPage = await (await author.call(`/item?id=${id}`)).text();
   assert.match(itemPage, /bench turbidostat/);
+  assert.match(itemPage, /<h1><a class="title"[^>]*>Show BN: a bench turbidostat<\/a><\/h1>/);
   assert.match(itemPage, /1 point/);
   assert.match(itemPage, /Show BN/);
 

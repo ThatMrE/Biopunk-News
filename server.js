@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { handle } from './src/app.js';
 import { getDb, closeDb } from './src/db.js';
 import { purgeExpiredSessions } from './src/auth.js';
+import { securityHeaders } from './src/http.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -18,7 +19,9 @@ const server = createServer((req, res) => {
   });
   handle(req, res).catch((err) => {
     console.error('unhandled', err);
-    if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain' });
+    if (!res.headersSent) {
+      res.writeHead(500, securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }));
+    }
     res.end('server error');
   });
 });

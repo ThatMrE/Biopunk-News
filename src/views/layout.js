@@ -1,4 +1,5 @@
 import { raw, esc } from '../util.js';
+import { fontLinks, socialMeta } from './head.js';
 
 export const SITE_NAME = 'Biopunk News';
 export const TAGLINE = 'The revolution will not be peer reviewed.';
@@ -30,7 +31,7 @@ const HELIX = raw(`<svg class="helix" viewBox="0 0 24 24" fill="none" aria-hidde
  * @param {object} ctx  request context: { user, csrf, path }
  * @param {object} opts { title, description, ticker, flash, error, content }
  */
-export function layout(ctx, { title, description, ticker = [], flash, error, content }) {
+export function layout(ctx, { title, description, ticker = [], flash, error, content, ogType = 'website' }) {
   const fullTitle = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME} — biotech, spliced and ranked`;
   const desc =
     description ||
@@ -41,21 +42,32 @@ export function layout(ctx, { title, description, ticker = [], flash, error, con
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}" />
 <meta name="csrf-token" content="${esc(ctx.csrf || '')}" />
-<meta property="og:title" content="${esc(fullTitle)}" />
-<meta property="og:description" content="${esc(desc)}" />
-<meta property="og:type" content="website" />
+${socialMeta({
+  ctx,
+  title: fullTitle,
+  description: desc,
+  siteName: SITE_NAME,
+  imagePath: '/static/og.png',
+  imageAlt: `${SITE_NAME} — ${TAGLINE}`,
+  type: ogType,
+})}
 <meta name="theme-color" content="#0a0a0a" />
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png" />
 <link rel="alternate" type="application/rss+xml" title="${esc(SITE_NAME)}" href="/rss" />
+${fontLinks()}
 <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 ${masthead(ctx)}
 ${tickerBar(ticker)}
-<main>
+<main id="content" tabindex="-1">
   <div class="wrap">
     ${error ? `<div class="notice error">${esc(error)}</div>` : ''}
     ${flash ? `<div class="notice">${esc(flash)}</div>` : ''}
@@ -70,10 +82,10 @@ ${footer()}
 
 function masthead(ctx) {
   const path = ctx.path || '/';
-  const tabs = TABS.map(
-    (tab) =>
-      `<a href="${tab.href}" class="${tab.match(path) ? 'on' : ''}">${tab.label}</a>`,
-  ).join('');
+  const tabs = TABS.map((tab) => {
+    const on = tab.match(path);
+    return `<a href="${tab.href}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${tab.label}</a>`;
+  }).join('');
 
   const me = ctx.user
     ? `<a href="/user?id=${encodeURIComponent(ctx.user.id)}">${esc(ctx.user.id)}</a>
@@ -87,7 +99,7 @@ function masthead(ctx) {
   return `<header class="masthead">
   <div class="wrap">
     <a class="brand" href="/">${HELIX} BIO<b>PUNK</b><span class="slash">//</span>NEWS</a>
-    <nav class="tabs">${tabs}</nav>
+    <nav class="tabs" aria-label="Primary">${tabs}</nav>
     <div class="me">${me}</div>
   </div>
 </header>`;
@@ -108,15 +120,17 @@ const DEMO_NOTICE = process.env.BIOPUNK_DEMO
 function footer() {
   return `<footer class="foot">
   <div class="wrap">
-    <a href="/bioface">Bioface</a>
-    <a href="/guidelines">Guidelines</a>
-    <a href="/about">About</a>
-    <a href="/rss">RSS</a>
-    <a href="/api">API</a>
-    <a href="/search">Search</a>
-    <a href="https://biopunk.community">biopunk.community</a>
-    <a href="https://discord.gg/8wtYYtpHNN" rel="noopener" target="_blank">Discord</a>
-    <div class="tagline">${esc(TAGLINE)}</div>
+    <nav aria-label="Site">
+      <a href="/bioface">Bioface</a>
+      <a href="/guidelines">Guidelines</a>
+      <a href="/about">About</a>
+      <a href="/rss">RSS</a>
+      <a href="/api">API</a>
+      <a href="/search">Search</a>
+      <a href="https://biopunk.community">biopunk.community</a>
+      <a href="https://discord.gg/8wtYYtpHNN" rel="noopener" target="_blank">Discord</a>
+    </nav>
+    <p class="tagline">${esc(TAGLINE)}</p>
     ${DEMO_NOTICE}
   </div>
 </footer>`;

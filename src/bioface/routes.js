@@ -7,7 +7,7 @@
  * (/library/new) are listed before the wildcards (/library/:slug).
  */
 
-import { sendHtml, sendJson, readBody, rateLimit } from '../http.js';
+import { sendHtml, sendJson, readBody, rateLimit, redirect } from '../http.js';
 import { checkCsrf } from '../auth.js';
 import { clampInt, nowSeconds, normalizeUrl } from '../util.js';
 import * as bf from './models.js';
@@ -51,8 +51,7 @@ const notFound = (ctx) => render(ctx, views.notFoundPage(), { title: 'Not found'
 const oops = (ctx, message, status = 400) => render(ctx, views.errorPage(message), { title: 'Error', status });
 
 function seeOther(ctx, location) {
-  ctx.res.writeHead(303, { location });
-  ctx.res.end();
+  redirect(ctx.res, location);
 }
 
 /** Only ever bounce back to our own paths. */

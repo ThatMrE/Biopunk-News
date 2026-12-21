@@ -6,6 +6,24 @@
 
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    const message = form instanceof HTMLFormElement ? form.dataset.confirm : '';
+    if (!message) return;
+    if (!window.confirm(message)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const toggle = event.target.closest?.('.toggle');
+    if (!toggle) return;
+    event.preventDefault();
+    toggle.click();
+  });
+
   function flash(message) {
     let bar = document.querySelector('.notice.error.js-flash');
     if (!bar) {
@@ -64,6 +82,8 @@
     const depth = Number(comment.dataset.depth);
     const collapsing = !comment.classList.contains('collapsed');
     comment.classList.toggle('collapsed', collapsing);
+    toggle.setAttribute('aria-expanded', collapsing ? 'false' : 'true');
+    toggle.setAttribute('aria-label', collapsing ? 'Expand reply' : 'Collapse reply');
 
     let hidden = 0;
     let node = comment.nextElementSibling;

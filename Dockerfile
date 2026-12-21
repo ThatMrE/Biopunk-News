@@ -1,6 +1,9 @@
 # Biopunk News — one Node process, one SQLite file, zero npm dependencies.
 FROM node:22-alpine
 
+# NODE_ENV=production makes the process exit unless BIOPUNK_SECRET is set
+# to a value of at least 32 characters. Pass it at runtime. Do not bake it
+# into the image.
 ENV NODE_ENV=production \
     PORT=8080 \
     BIOPUNK_DB=/data/biopunk-news.db

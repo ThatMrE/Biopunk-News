@@ -11,7 +11,11 @@ export function listingPage(ctx, { heading, blurb, items, page, total, basePath,
       ${blurb ? html`<p>${blurb}</p>` : ''}
     </div>
     ${showTopics ? topicNav(topic) : ''}
-    ${feed(ctx, items, { startRank: (page - 1) * PAGE_SIZE + 1, voted })}
+    ${feed(ctx, items, {
+      startRank: (page - 1) * PAGE_SIZE + 1,
+      voted,
+      lead: page === 1 && (basePath === '/' || basePath === '/news'),
+    })}
     ${pager(basePath, page, total, PAGE_SIZE)}
   `;
 }
@@ -42,7 +46,7 @@ export function itemPage(ctx, { story, comments, voted, opId, breadcrumb = [] })
           ${breadcrumb.map((b) => html`<a href="/item?id=${b.id}">${b.label}</a> <span class="sep">/</span> `)}
         </div>`
       : ''}
-    <ol class="feed">${storyRow(ctx, story, { rank: null, voted: voted.has(story.id), showText: true })}</ol>
+    <ol class="feed">${storyRow(ctx, story, { rank: null, voted: voted.has(story.id), showText: true, article: true })}</ol>
     ${commentForm(ctx, story.id)}
     <div class="thread">
       <div class="mono" style="color:var(--muted);margin-bottom:12px">
@@ -161,11 +165,10 @@ export function editPage(ctx, { item, error = null }) {
         <a class="btn ghost" href="/item?id=${isStory ? item.id : item.story_id}">Cancel</a>
       </div>
     </form>
-    <form method="post" action="/delete" style="margin-top:28px">
+    <form method="post" action="/delete" style="margin-top:28px" data-confirm="Delete this permanently?">
       <input type="hidden" name="csrf" value="${ctx.csrf}" />
       <input type="hidden" name="id" value="${item.id}" />
-      <button class="btn ghost small" type="submit"
-              onclick="return confirm('Delete this permanently?')">Delete</button>
+      <button class="btn ghost small" type="submit">Delete</button>
     </form>
   `;
 }
@@ -256,12 +259,13 @@ export function searchPage(ctx, { query, items, page, total, voted }) {
       <h1>Search</h1>
       <p>Titles, text and domains across every channel.</p>
     </div>
-    <form class="searchbar" method="get" action="/search">
-      <input type="search" name="q" value="${query || ''}" placeholder="crispr, organoid, biorxiv.org…" autofocus />
+    <form class="searchbar" method="get" action="/search" role="search">
+      <label class="sr-only" for="site-search">Search titles, text, and domains</label>
+      <input id="site-search" type="search" name="q" value="${query || ''}" placeholder="crispr, organoid, biorxiv.org…" autofocus />
       <button class="btn solid" type="submit">Run</button>
     </form>
     ${query
-      ? html`<div class="statstrip"><span><b>${total}</b> results for "${query}"</span></div>
+      ? html`<div class="statstrip"><span><b>${total}</b> ${total === 1 ? 'result' : 'results'} for "${query}"</span></div>
           ${items.length
             ? html`<ol class="feed">
                 ${items.map((item) =>
