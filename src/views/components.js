@@ -39,20 +39,21 @@ function topicTag(item) {
  * One row of the feed.
  * @param {object} opts { rank, voted, showText }
  */
-export function storyRow(ctx, item, { rank = null, voted = false, showText = false } = {}) {
+export function storyRow(ctx, item, { rank = null, voted = false, showText = false, lead = false, article = false } = {}) {
   const domain = item.domain || displayDomain(item.url);
   const href = item.url || `/item?id=${item.id}`;
   const external = Boolean(item.url);
   const canDelete = ctx.user && (ctx.user.id === item.by || ctx.user.is_admin);
 
-  return html`<li class="story ${item.dead ? 'is-dead' : ''}">
+  const titleLink = html`<a class="title" href="${href}" ${external ? raw('rel="nofollow noopener ugc" target="_blank"') : ''}>${item.title}</a>`;
+  return html`<li class="story ${item.dead ? 'is-dead' : ''} ${lead ? 'is-lead' : ''} ${article ? 'is-article' : ''}">
     <span class="rank">${rank === null ? '' : raw(`${rank}.`)}</span>
     ${voteButton(ctx, item, { voted })}
-    <span class="title-line">
-      <a class="title" href="${href}" ${external ? raw('rel="nofollow noopener ugc" target="_blank"') : ''}>${item.title}</a>
+    <div class="title-line">
+      ${article ? html`<h1>${titleLink}</h1>` : titleLink}
       ${domain ? html` <span class="sitebit">(<a href="/from?site=${domain}">${domain}</a>)</span>` : ''}
       ${kindTag(item)}${topicTag(item)}${item.dead ? html`<span class="tag dead">quarantined</span>` : ''}
-    </span>
+    </div>
     <span class="subline">
       <span class="pts" data-points="${item.id}">${plural(item.points, 'point')}</span>
       <span class="sep">|</span>
@@ -78,13 +79,17 @@ function actionForm(ctx, action, id, label) {
   </form>`;
 }
 
-export function feed(ctx, items, { startRank = 1, voted = new Set(), numbered = true } = {}) {
+export function feed(ctx, items, { startRank = 1, voted = new Set(), numbered = true, lead = false } = {}) {
   if (!items.length) {
     return html`<div class="empty">// no signal in this channel yet</div>`;
   }
   return html`<ol class="feed">
     ${items.map((item, i) =>
-      storyRow(ctx, item, { rank: numbered ? startRank + i : null, voted: voted.has(item.id) }),
+      storyRow(ctx, item, {
+        rank: numbered ? startRank + i : null,
+        voted: voted.has(item.id),
+        lead: lead && i === 0,
+      }),
     )}
   </ol>`;
 }
@@ -97,7 +102,7 @@ export function commentNode(ctx, comment, { voted = false, opId = null, indentPx
   if (comment.deleted) {
     return html`<div class="comment deleted" data-depth="${comment.depth}"
       style="margin-left:${comment.depth * indentPx}px">
-      <div class="chead"><span class="toggle">[&ndash;]</span><span>[flagged &mdash; sequence deleted]</span></div>
+      <div class="chead"><span class="toggle" role="button" tabindex="0" aria-expanded="true" aria-label="Collapse comment">[&ndash;]</span><span>[flagged &mdash; sequence deleted]</span></div>
       <div class="cbody">This comment was removed by its author.</div>
     </div>`;
   }
@@ -105,7 +110,7 @@ export function commentNode(ctx, comment, { voted = false, opId = null, indentPx
   return html`<div class="comment ${isOp ? 'op' : ''}" data-depth="${comment.depth}"
     style="margin-left:${comment.depth * indentPx}px" id="c${comment.id}">
     <div class="chead">
-      <span class="toggle" role="button" tabindex="0" title="collapse">[&ndash;]</span>
+      <span class="toggle" role="button" tabindex="0" title="Collapse" aria-expanded="true" aria-label="Collapse comment">[&ndash;]</span>
       ${voteButton(ctx, comment, { voted })}
       <a class="who" href="/user?id=${comment.by}">${comment.by}</a>
       ${isOp ? html`<span class="tag">op</span>` : ''}
@@ -163,10 +168,10 @@ export function pager(basePath, page, total, pageSize) {
 }
 
 export function topicNav(active = null) {
-  return html`<div class="topics">
+  return html`<nav class="topics" aria-label="Channels">
     <a href="/" class="${active ? '' : 'on'}">all</a>
     ${TOPICS.map(
       (t) => html`<a href="/topic?t=${t.slug}" class="${active === t.slug ? 'on' : ''}">${t.label}</a>`,
     )}
-  </div>`;
+  </nav>`;
 }

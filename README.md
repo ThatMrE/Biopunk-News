@@ -11,8 +11,8 @@ biopunk community: forum, member directory, lab directory, deals, funder reviews
 pipeline, office hours, jobs, events, library, intros and messaging. Logged-out visitors see a
 gate, and no crawler indexes anything inside it.
 
-Part of [biopunk.community](https://biopunk.community). Palette, type and attitude inherited from
-the landing page: acid green on near-black, Courier, scanlines.
+Part of [biopunk.community](https://biopunk.community). Acid green on near-black, scanlines,
+and a type system of Instrument Serif, Instrument Sans, and IBM Plex Mono.
 
 ```
   ▲  BIO PUNK // NEWS        the revolution will not be peer reviewed
@@ -27,7 +27,7 @@ the HTTP server is `node:http`, the templating uses tagged template literals, th
 ```bash
 npm run seed     # optional: fictional sample feed and network to look at
 npm start        # http://localhost:8787  (Bioface at /bioface)
-npm test         # 82 tests, no network
+npm test         # 90 tests, no network
 ```
 
 | Command | What it does |
@@ -44,8 +44,9 @@ Environment:
 | --- | --- | --- |
 | `PORT` / `HOST` | `8787` / `0.0.0.0` | |
 | `BIOPUNK_DB` | `./data/biopunk-news.db` | `:memory:` works for throwaway runs |
-| `BIOPUNK_SECRET` | random per boot | Set it in production, or CSRF tokens rotate on restart |
-| `NODE_ENV` | — | `production` adds `Secure` to the session cookie |
+| `BIOPUNK_SECRET` | random per boot, outside production | Required when `NODE_ENV` is `production`. The process exits on a missing, short, or placeholder value. CSRF tokens are an HMAC of the session. See `.env.example`. |
+| `BIOPUNK_URL` | the request host | Public origin for canonical and social URLs, for example `https://news.example.com` |
+| `NODE_ENV` | — | `production` adds `Secure` to the session cookie and requires `BIOPUNK_SECRET` |
 | `BIOPUNK_DEMO` | — | Adds a footer notice that the data is sample content and resets |
 
 Seed logins are `<handle>` / `<handle>-demo-pass`, e.g. `helix_witch` / `helix_witch-demo-pass`
@@ -176,7 +177,7 @@ POST /bioface/api/vote            { kind: "post" | "comment", id, dir: "up" | "d
 │       ├── routes.js      pattern router, membership gate, JSON API
 │       ├── seed.js        fictional sample network
 │       └── views/         its own chrome, components and pages
-├── public/                style.css, app.js, bioface.css, bioface.js, favicons
+├── public/                style.css, fonts, app.js, bioface.css, bioface.js, favicons, social cards
 ├── netlify/functions/     serverless adapter for review deploys
 └── test/                  unit + integration tests
 ```
@@ -216,8 +217,8 @@ BIOPUNK_DB=/data/biopunk-news.db PORT=8080 npm start
 Put a TLS terminator in front of it, mount `/data` on a real volume (SQLite in WAL mode wants a
 durable disk, not a container layer), and back the file up with `sqlite3 .backup`.
 
-`docker build -t biopunk-news . && docker run -p 8080:8080 -v bpnews:/data biopunk-news`
-also works — see the `Dockerfile`.
+`docker build -t biopunk-news . && docker run -p 8080:8080 -e BIOPUNK_SECRET="$(openssl rand -hex 32)" -v bpnews:/data biopunk-news`
+also works. See the `Dockerfile`. Pass `BIOPUNK_SECRET` at runtime. The image does not contain one.
 
 ### Netlify (review deploys)
 
@@ -227,7 +228,7 @@ and the function renders everything else. Connect this repo to a Netlify project
 no base directory or build command to set, the config is at the root — or deploy from a
 checkout with `npx netlify deploy --prod`.
 
-Set `BIOPUNK_SECRET` in the project's environment variables so CSRF tokens survive a restart.
+Set `BIOPUNK_SECRET` in the project's environment variables. A production boot exits without it, so CSRF tokens are not signed with a placeholder or a value that changes on every restart. Copy `.env.example` for the full list. The faces in `public/fonts/` ship under the SIL Open Font License.
 
 **Serverless caveat:** function containers have an ephemeral filesystem, so the database lives
 in `/tmp` and is re-seeded (about 2 seconds) whenever a cold container starts. Submissions and

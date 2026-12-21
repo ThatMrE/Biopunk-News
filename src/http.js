@@ -12,44 +12,76 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
   '.json': 'application/json; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function sendHtml(res, body, { status = 200, headers = {} } = {}) {
-  const payload = toString(body);
-  res.writeHead(status, {
-    'content-type': 'text/html; charset=utf-8',
-    'content-length': Buffer.byteLength(payload),
+/* Inline styles stay: comment depth and a few layout tweaks are attributes.
+   Scripts are files only, so script-src does not allow inline code. */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join('; ');
+
+export function securityHeaders(extra = {}) {
+  const headers = {
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-frame-options': 'DENY',
+    'permissions-policy':
+      'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()',
+    'x-permitted-cross-domain-policies': 'none',
+    'cross-origin-opener-policy': 'same-origin',
+    'content-security-policy': CONTENT_SECURITY_POLICY,
+    ...extra,
+  };
+  if (process.env.NODE_ENV === 'production') {
+    headers['strict-transport-security'] = 'max-age=63072000; includeSubDomains';
+  }
+  return headers;
+}
+
+export function sendHtml(res, body, { status = 200, headers = {} } = {}) {
+  const payload = toString(body);
+  res.writeHead(status, securityHeaders({
+    'content-type': 'text/html; charset=utf-8',
+    'content-length': Buffer.byteLength(payload),
     ...headers,
-  });
+  }));
   res.end(payload);
 }
 
 export function sendJson(res, data, { status = 200, headers = {} } = {}) {
   const payload = JSON.stringify(data);
-  res.writeHead(status, {
+  res.writeHead(status, securityHeaders({
     'content-type': 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(payload),
     'access-control-allow-origin': '*',
     ...headers,
-  });
+  }));
   res.end(payload);
 }
 
 export function sendText(res, body, { status = 200, type = 'text/plain; charset=utf-8', headers = {} } = {}) {
-  res.writeHead(status, {
+  res.writeHead(status, securityHeaders({
     'content-type': type,
     'content-length': Buffer.byteLength(body),
     ...headers,
-  });
+  }));
   res.end(body);
 }
 
 export function redirect(res, location, { status = 303, headers = {} } = {}) {
-  res.writeHead(status, { location, ...headers });
+  res.writeHead(status, securityHeaders({ location, ...headers }));
   res.end();
 }
 
@@ -87,21 +119,23 @@ export async function readBody(req) {
 export async function serveStatic(req, res, pathname) {
   const rel = normalize(pathname.replace(/^\/static\//, '')).replace(/^(\.\.[/\\])+/, '');
   if (rel.includes('..')) {
-    res.writeHead(403).end();
+    res.writeHead(403, securityHeaders()).end();
     return true;
   }
   const file = join(PUBLIC_DIR, rel);
   if (!file.startsWith(PUBLIC_DIR)) {
-    res.writeHead(403).end();
+    res.writeHead(403, securityHeaders()).end();
     return true;
   }
   try {
     const data = await readFile(file);
-    res.writeHead(200, {
-      'content-type': MIME[extname(file)] || 'application/octet-stream',
+    const ext = extname(file);
+    const cache = ext === '.woff2' ? 'public, max-age=604800' : 'public, max-age=3600';
+    res.writeHead(200, securityHeaders({
+      'content-type': MIME[ext] || 'application/octet-stream',
       'content-length': data.length,
-      'cache-control': 'public, max-age=3600',
-    });
+      'cache-control': cache,
+    }));
     res.end(data);
     return true;
   } catch {

@@ -1,4 +1,5 @@
 import { raw, esc } from '../../util.js';
+import { fontLinks, socialMeta } from '../../views/head.js';
 
 export const BIOFACE_NAME = 'Bioface';
 export const BIOFACE_TAGLINE = 'The network behind the bench.';
@@ -41,19 +42,32 @@ export function biofaceLayout(ctx, { title, description, content, flash, error, 
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}" />
 <meta name="csrf-token" content="${esc(ctx.csrf || '')}" />
-<meta name="robots" content="noindex" />
+${socialMeta({
+  ctx,
+  title: fullTitle,
+  description: desc,
+  siteName: BIOFACE_NAME,
+  imagePath: '/static/og-bioface.png',
+  imageAlt: `${BIOFACE_NAME} — ${BIOFACE_TAGLINE}`,
+  robots: 'noindex',
+})}
 <meta name="theme-color" content="#0a0a0a" />
 <link rel="icon" href="/static/bioface.svg" type="image/svg+xml" />
+<link rel="icon" href="/static/bioface-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="/static/apple-touch-bioface.png" />
+${fontLinks()}
 <link rel="stylesheet" href="/static/style.css" />
 <link rel="stylesheet" href="/static/bioface.css" />
 </head>
 <body class="bioface">
+<a class="skip" href="#content">Skip to content</a>
 ${masthead(ctx)}
-${subnav ? `<div class="subnav"><div class="wrap">${subnav}</div></div>` : ''}
-<main>
+${subnav ? `<nav class="subnav" aria-label="Section"><div class="wrap">${subnav}</div></nav>` : ''}
+<main id="content" tabindex="-1">
   <div class="wrap">
     ${error ? `<div class="notice error">${esc(error)}</div>` : ''}
     ${flash ? `<div class="notice">${esc(flash)}</div>` : ''}
@@ -68,7 +82,10 @@ ${footer()}
 
 function masthead(ctx) {
   const path = ctx.path || '/bioface';
-  const tabs = TABS.map((tab) => `<a href="${tab.href}" class="${tab.match(path) ? 'on' : ''}">${tab.label}</a>`).join('');
+  const tabs = TABS.map((tab) => {
+    const on = tab.match(path);
+    return `<a href="${tab.href}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${tab.label}</a>`;
+  }).join('');
   const badges = ctx.badges || {};
 
   const me = ctx.user
@@ -84,7 +101,7 @@ function masthead(ctx) {
   return `<header class="masthead bf">
   <div class="wrap">
     <a class="brand" href="/bioface">${DISH} BIO<b>FACE</b></a>
-    <nav class="tabs">${tabs}</nav>
+    <nav class="tabs" aria-label="Bioface">${tabs}</nav>
     <div class="me">${me}</div>
   </div>
 </header>`;
@@ -97,14 +114,16 @@ const DEMO_NOTICE = process.env.BIOPUNK_DEMO
 function footer() {
   return `<footer class="foot">
   <div class="wrap">
-    <a href="/bioface/search">Search</a>
-    <a href="/bioface/settings">Settings</a>
-    <a href="/bioface/saved">Saved</a>
-    <a href="/bioface/intros">Intros</a>
-    <a href="/bioface/about">About Bioface</a>
-    <a href="/">&larr; Biopunk News</a>
-    <a href="https://biopunk.community">biopunk.community</a>
-    <div class="tagline">${esc(BIOFACE_TAGLINE)} Members only &mdash; what is said here stays here.</div>
+    <nav aria-label="Bioface site">
+      <a href="/bioface/search">Search</a>
+      <a href="/bioface/settings">Settings</a>
+      <a href="/bioface/saved">Saved</a>
+      <a href="/bioface/intros">Intros</a>
+      <a href="/bioface/about">About Bioface</a>
+      <a href="/">&larr; Biopunk News</a>
+      <a href="https://biopunk.community">biopunk.community</a>
+    </nav>
+    <p class="tagline">${esc(BIOFACE_TAGLINE)} Members only &mdash; what is said here stays here.</p>
     ${DEMO_NOTICE}
   </div>
 </footer>`;

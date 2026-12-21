@@ -214,8 +214,8 @@ export function csrfField(ctx) {
   return html`<input type="hidden" name="csrf" value="${ctx.csrf}" />`;
 }
 
-export function select(name, options, current, { blank = null, id = null } = {}) {
-  return html`<select name="${name}" id="${id || name}">
+export function select(name, options, current, { blank = null, id = null, label = null } = {}) {
+  return html`<select name="${name}" id="${id || name}" ${label ? html`aria-label="${label}"` : ''}>
     ${blank ? html`<option value="">${blank}</option>` : ''}
     ${options.map((option) => html`<option value="${option.slug}" ${raw(option.slug === current ? 'selected' : '')}>${option.label}</option>`)}
   </select>`;

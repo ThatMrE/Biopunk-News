@@ -84,10 +84,11 @@ function route(method, pathname) {
 
 /* ------------------------------------------------------------- rendering */
 
-function render(ctx, content, { title, description, status = 200, flash, error } = {}) {
+function render(ctx, content, { title, description, status = 200, flash, error, ogType } = {}) {
   const body = layout(ctx, {
     title,
     description,
+    ogType,
     content,
     flash: flash ?? ctx.query?.get('flash') ?? undefined,
     error,
@@ -302,6 +303,7 @@ const GET_ROUTES = {
       return render(ctx, views.itemPage(ctx, { story: item, comments, voted, opId: item.by }), {
         title: item.title,
         description: (item.text || `${item.title} — discussion on ${SITE_NAME}`).slice(0, 200),
+        ogType: 'article',
       });
     }
 

@@ -155,7 +155,7 @@ export function forumPage(ctx, {
     <a class="btn solid" href="/bioface/ask">New post</a>
   </div>
 
-  <form class="searchbar" method="get" action="/bioface/search">
+  <form class="searchbar" role="search" method="get" action="/bioface/search">
     <input type="search" name="q" placeholder="search the whole network" aria-label="Search" />
     <button class="btn" type="submit">Search</button>
   </form>
@@ -245,8 +245,7 @@ export function postPage(ctx, {
           <button class="linkish" type="submit">${saved ? 'unsave' : 'save'}</button>
         </form>` : ''}
         ${canEdit ? html`<a href="/bioface/post/${post.id}/edit">edit</a>` : ''}
-        ${canEdit ? html`<form method="post" action="/bioface/post/${post.id}/delete"
-            onsubmit="return confirm('Delete this post?')">
+        ${canEdit ? html`<form method="post" action="/bioface/post/${post.id}/delete" data-confirm="Delete this post?">
           ${csrfField(ctx)}<button class="linkish" type="submit">delete</button></form>` : ''}
         ${ctx.user?.is_admin ? html`<form method="post" action="/bioface/post/${post.id}/pin">
           ${csrfField(ctx)}<input type="hidden" name="goto" value="${ctx.fullPath}" />
@@ -297,7 +296,7 @@ function commentNode(ctx, comment, { post, voted, isAuthor }) {
       <span class="sep">/</span> ${when(comment.created_at)}
       ${comment.edited_at ? html` <span class="sep">/</span> edited` : ''}
       ${accepted ? html`<span class="pill answered">accepted answer</span>` : ''}
-      <span class="toggle" data-collapse>[-]</span>
+      <span class="toggle" data-collapse role="button" tabindex="0" aria-expanded="true" aria-label="Collapse reply">[-]</span>
     </div>
     <div class="cbody">${comment.deleted ? html`<i>[deleted]</i>` : body(comment.body)}</div>
     ${comment.deleted ? '' : html`<div class="cfoot mono">
@@ -310,8 +309,7 @@ function commentNode(ctx, comment, { post, voted, isAuthor }) {
         <button class="linkish" type="submit">${accepted ? 'unaccept' : 'accept as answer'}</button>
       </form>` : ''}
       ${mine ? html`<a href="/bioface/comment/${comment.id}/edit">edit</a>` : ''}
-      ${mine ? html`<form method="post" action="/bioface/comment/${comment.id}/delete"
-          onsubmit="return confirm('Delete this reply?')">
+      ${mine ? html`<form method="post" action="/bioface/comment/${comment.id}/delete" data-confirm="Delete this reply?">
         ${csrfField(ctx)}<button class="linkish" type="submit">delete</button></form>` : ''}
     </div>`}
   </div>`;
@@ -406,10 +404,10 @@ export function peoplePage(ctx, { members, total, page, filters, tags, cohortLis
     <a class="btn ghost" href="/bioface/settings">Edit your profile</a>
   </div>
 
-  <form class="searchbar" method="get" action="/bioface/people">
-    <input type="search" name="q" value="${filters.q}" placeholder="name, lab, technique, what they are working on" />
-    <input type="text" name="location" value="${filters.location}" placeholder="location" class="narrow" />
-    ${select('cohort', cohortList.map((c) => ({ slug: c.cohort, label: `${c.cohort} (${c.count})` })), filters.cohort, { blank: 'any cohort' })}
+  <form class="searchbar" role="search" method="get" action="/bioface/people">
+    <input type="search" name="q" value="${filters.q}" placeholder="name, lab, technique, what they are working on" aria-label="Search people" />
+    <input type="text" name="location" value="${filters.location}" placeholder="location" class="narrow" aria-label="Location" />
+    ${select('cohort', cohortList.map((c) => ({ slug: c.cohort, label: `${c.cohort} (${c.count})` })), filters.cohort, { blank: 'any cohort', label: 'Cohort' })}
     <button class="btn" type="submit">Filter</button>
   </form>
 
@@ -566,10 +564,10 @@ export function labsPage(ctx, { orgs, total, page, filters, basePath }) {
       labs, foundries, collectives and one-person garages.</p></div>
     <a class="btn solid" href="/bioface/labs/new">Add a lab</a>
   </div>
-  <form class="searchbar" method="get" action="/bioface/labs">
-    <input type="search" name="q" value="${filters.q}" placeholder="name, what they do, where they are" />
-    ${select('kind', ORG_KINDS, filters.kind, { blank: 'any kind' })}
-    ${select('stage', ORG_STAGES, filters.stage, { blank: 'any stage' })}
+  <form class="searchbar" role="search" method="get" action="/bioface/labs">
+    <input type="search" name="q" value="${filters.q}" placeholder="name, what they do, where they are" aria-label="Search labs" />
+    ${select('kind', ORG_KINDS, filters.kind, { blank: 'any kind', label: 'Kind' })}
+    ${select('stage', ORG_STAGES, filters.stage, { blank: 'any stage', label: 'Stage' })}
     <button class="btn" type="submit">Filter</button>
   </form>
   ${orgs.length ? html`<ul class="cards grid">${orgs.map((o) => html`<li class="card lab">
@@ -702,8 +700,8 @@ export function dealsPage(ctx, { deals, total, category, q, claimed }) {
       Claim one to reveal the code.</p></div>
     <a class="btn ghost" href="/bioface/deals/new">Add a deal</a>
   </div>
-  <form class="searchbar" method="get" action="/bioface/deals">
-    <input type="search" name="q" value="${q}" placeholder="vendor or what it covers" />
+  <form class="searchbar" role="search" method="get" action="/bioface/deals">
+    <input type="search" name="q" value="${q}" placeholder="vendor or what it covers" aria-label="Search deals" />
     <button class="btn" type="submit">Search</button>
   </form>
   ${filterBar(DEAL_CATEGORIES, { active: category, basePath: '/bioface/deals', param: 'category', allLabel: 'everything' })}
@@ -788,13 +786,13 @@ export function fundersPage(ctx, { funders, total, page, filters, basePath, trac
       <a class="btn solid" href="/bioface/funders/new">Add a funder</a>
     </div>
   </div>
-  <form class="searchbar" method="get" action="/bioface/funders">
-    <input type="search" name="q" value="${filters.q}" placeholder="name, thesis, geography" />
-    ${select('kind', FUNDER_KINDS, filters.kind, { blank: 'any kind' })}
+  <form class="searchbar" role="search" method="get" action="/bioface/funders">
+    <input type="search" name="q" value="${filters.q}" placeholder="name, thesis, geography" aria-label="Search funders" />
+    ${select('kind', FUNDER_KINDS, filters.kind, { blank: 'any kind', label: 'Kind' })}
     ${select('sort', [
       { slug: 'rating', label: 'best rated' }, { slug: 'reviews', label: 'most reviewed' },
       { slug: 'name', label: 'name' }, { slug: 'new', label: 'newest' },
-    ], filters.sort)}
+    ], filters.sort, { label: 'Sort' })}
     <button class="btn" type="submit">Filter</button>
   </form>
   ${funders.length ? html`<ul class="cards">${funders.map((f) => html`<li class="card funder">
@@ -989,8 +987,7 @@ export function slotPage(ctx, { slot, bookings, isHost, booked }) {
               ${memberLink(b.user_id)} <span class="mono dim">${when(b.created_at)}</span>
               ${b.question ? html`<div class="prose small">${b.question}</div>` : ''}</li>`)}</ul>`
           : html`<p class="mono dim">Nobody yet.</p>`)}
-        <form method="post" action="/bioface/hours/${slot.id}/cancel"
-          onsubmit="return confirm('Cancel this session for everyone?')">
+        <form method="post" action="/bioface/hours/${slot.id}/cancel" data-confirm="Cancel this session for everyone?">
           ${csrfField(ctx)}<button class="btn ghost" type="submit">Cancel session</button></form>`
       : booked
         ? html`<div class="notice">You are booked. It is on you to show up.</div>
@@ -1047,9 +1044,9 @@ export function jobsPage(ctx, { jobs, total, page, filters, basePath, canPost })
     ${canPost ? html`<a class="btn solid" href="/bioface/jobs/new">Post a role</a>`
       : html`<a class="btn ghost" href="/bioface/labs/new">Add your lab to post roles</a>`}
   </div>
-  <form class="searchbar" method="get" action="/bioface/jobs">
-    <input type="search" name="q" value="${filters.q}" placeholder="title, lab, skill" />
-    ${select('discipline', JOB_DISCIPLINES, filters.discipline, { blank: 'any discipline' })}
+  <form class="searchbar" role="search" method="get" action="/bioface/jobs">
+    <input type="search" name="q" value="${filters.q}" placeholder="title, lab, skill" aria-label="Search jobs" />
+    ${select('discipline', JOB_DISCIPLINES, filters.discipline, { blank: 'any discipline', label: 'Discipline' })}
     <label class="check inline"><input type="checkbox" name="remote" value="1" ${raw(filters.remote ? 'checked' : '')} /> remote ok</label>
     <button class="btn" type="submit">Filter</button>
   </form>
@@ -1183,8 +1180,7 @@ export function eventPage(ctx, { event, attendees, myStatus, isHost }) {
         <span class="mono dim">${a.status}${a.headline ? ` · ${a.headline}` : ''}</span></li>`)}</ul>`
     : html`<p class="mono dim">Nobody has said yes yet.</p>`)}
 
-  ${isHost && !event.canceled ? html`<form method="post" action="/bioface/event/${event.id}/cancel"
-      onsubmit="return confirm('Cancel this event?')">
+  ${isHost && !event.canceled ? html`<form method="post" action="/bioface/event/${event.id}/cancel" data-confirm="Cancel this event?">
     ${csrfField(ctx)}<button class="btn ghost" type="submit">Cancel event</button></form>` : ''}`;
 }
 
@@ -1223,8 +1219,8 @@ export function libraryPage(ctx, { entries, kind, q }) {
       templates and arguments the network keeps rehashing.</p></div>
     <a class="btn solid" href="/bioface/library/new">Write one</a>
   </div>
-  <form class="searchbar" method="get" action="/bioface/library">
-    <input type="search" name="q" value="${q}" placeholder="search the library" />
+  <form class="searchbar" role="search" method="get" action="/bioface/library">
+    <input type="search" name="q" value="${q}" placeholder="search the library" aria-label="Search the library" />
     <button class="btn" type="submit">Search</button>
   </form>
   ${filterBar(LIBRARY_KINDS, { active: kind, basePath: '/bioface/library', param: 'kind', allLabel: 'everything' })}
@@ -1385,8 +1381,8 @@ export function savedPage(ctx, { posts, voted }) {
 export function searchPage(ctx, { query, results, voted }) {
   const has = query && Object.values(results).some((list) => list.length);
   return html`<h1>Search</h1>
-  <form class="searchbar" method="get" action="/bioface/search">
-    <input type="search" name="q" value="${query}" placeholder="people, labs, threads, funders, deals, library" autofocus />
+  <form class="searchbar" role="search" method="get" action="/bioface/search">
+    <input type="search" name="q" value="${query}" placeholder="people, labs, threads, funders, deals, library" aria-label="Search Bioface" autofocus />
     <button class="btn" type="submit">Search</button>
   </form>
   ${!query ? empty('Type something. It searches every surface at once.')

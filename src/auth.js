@@ -6,8 +6,62 @@ const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1, keylen: 64 };
 export const SESSION_COOKIE = 'biopunk_session';
 export const SESSION_TTL = 60 * 60 * 24 * 30; // 30 days
 
+const WEAK_SECRETS = new Set([
+  'secret',
+  'changeme',
+  'change-me',
+  'password',
+  'passphrase',
+  'biopunk',
+  'biopunk-secret',
+  'development',
+  'default',
+  'insecure',
+  'test',
+  'test-secret',
+  'keyboard-cat',
+]);
+
+/**
+ * CSRF HMAC key.
+ * Production refuses to boot when the key is missing or weak, so a deploy
+ * cannot silently sign tokens with a placeholder or a value that changes
+ * every restart. Outside production, an unset key becomes a random
+ * per-process value and a warning.
+ */
+export function resolveSecret(env = process.env, { warn = env === process.env } = {}) {
+  const raw = typeof env.BIOPUNK_SECRET === 'string' ? env.BIOPUNK_SECRET.trim() : '';
+  const production = env.NODE_ENV === 'production';
+  if (raw) {
+    if (production && !isStrongSecret(raw)) {
+      throw new Error(
+        'BIOPUNK_SECRET is too weak for production. Use at least 32 characters and not a known placeholder. Generate one with: openssl rand -hex 32',
+      );
+    }
+    return raw;
+  }
+  if (production) {
+    throw new Error(
+      'BIOPUNK_SECRET is unset. Refusing to start in production with an ephemeral or hardcoded CSRF secret. Generate one with: openssl rand -hex 32',
+    );
+  }
+  if (warn && env.NODE_ENV !== 'test' && !env.NODE_TEST_CONTEXT) {
+    console.warn(
+      '[biopunk] BIOPUNK_SECRET is unset. This process will use a random CSRF secret that resets on restart. Set BIOPUNK_SECRET before you deploy.',
+    );
+  }
+  return randomBytes(32).toString('hex');
+}
+
+function isStrongSecret(value) {
+  if (value.length < 32) return false;
+  if (WEAK_SECRETS.has(value.toLowerCase())) return false;
+  if (/^(.)\1+$/.test(value)) return false;
+  return true;
+}
+
 /** Server secret used to derive CSRF tokens from session tokens. */
-const SECRET = process.env.BIOPUNK_SECRET || randomBytes(32).toString('hex');
+const SECRET = resolveSecret();
 
 export function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
